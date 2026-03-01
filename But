@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bubble Escape Mobile</title>
+    <style>
+        body { margin: 0; background: #c8e6ff; overflow: hidden; touch-action: none; font-family: 'Comic Sans MS', sans-serif; }
+        canvas { display: block; background: #c8e6ff; }
+        #ui { position: absolute; top: 10; left: 10; color: #323232; font-size: 20px; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div id="ui">Score: 0 | Level: 1</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const ui = document.getElementById('ui');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let score = 0, level = 1, speed = 5, spawnRate = 0.02;
+        let player = { x: canvas.width / 2 - 35, y: canvas.height - 120, w: 70, h: 70 };
+        let enemies = [];
+        let gameOver = false;
+
+        // Load Images (Ensure these are in the same folder)
+        const bubbleImg = new Image(); bubbleImg.src = 'player.png';
+        const fourImg = new Image(); fourImg.src = 'enemy.png';
+
+        // Touch Control Logic
+        window.addEventListener('touchmove', (e) => {
+            let touchX = e.touches[0].clientX;
+            player.x = touchX - player.w / 2;
+            // Keep on screen
+            if (player.x < 0) player.x = 0;
+            if (player.x > canvas.width - player.w) player.x = canvas.width - player.w;
+        });
+
+        window.addEventListener('touchstart', () => {
+            if (gameOver) location.reload();
+        });
+
+        function update() {
+            if (gameOver) return;
+
+            // Difficulty scaling
+            level = Math.floor(score / 10) + 1;
+            speed = 5 + (level * 1.5);
+            spawnRate = 0.02 + (level * 0.005);
+            ui.innerHTML = `Score: ${score} | Level: ${level}`;
+
+            // Spawn Four
+            if (Math.random() < spawnRate) {
+                enemies.push({ x: Math.random() * (canvas.width - 60), y: -100, w: 60, h: 90 });
+            }
+
+            enemies.forEach((e, index) => {
+                e.y += speed;
+                // Collision
+                if (player.x < e.x + e.w && player.x + player.w > e.x &&
+                    player.y < e.y + e.h && player.y + player.h > e.y) {
+                    gameOver = true;
+                }
+                // Remove off-screen
+                if (e.y > canvas.height) {
+                    enemies.splice(index, 1);
+                    score++;
+                }
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw Bubble
+            ctx.drawImage(bubbleImg, player.x, player.y, player.w, player.h);
+            
+            // Draw Fours
+            enemies.forEach(e => ctx.drawImage(fourImg, e.x, e.y, e.w, e.h));
+
+            if (gameOver) {
+                ctx.fillStyle = "rgba(0,0,0,0.5)";
+                ctx.fillRect(0,0, canvas.width, canvas.height);
+                ctx.fillStyle = "white";
+                ctx.font = "30px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText("POPPED!", canvas.width/2, canvas.height/2);
+                ctx.fillText("Tap to Restart", canvas.width/2, canvas.height/2 + 50);
+            }
+            requestAnimationFrame(() => { update(); draw(); });
+        }
+
+        bubbleImg.onload = draw;
+    </script>
+</body>
+</html>
